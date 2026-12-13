@@ -1,0 +1,11 @@
+# For a NAS or Linux server. "network_mode: host" is needed so the app can find cameras on your network.
+services:
+  imou-azan:
+    build: .
+    container_name: imou-azan
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Karachi   # change to your time zone
+    volumes:
+      - ./data:/data

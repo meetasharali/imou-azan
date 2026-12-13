@@ -1,0 +1,4 @@
+Default azan: "Beautiful adhan.ogg" by Adam-synagda
+Source: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+License: CC0 1.0 Universal (public domain dedication)
+azan.ulaw is the same recording converted to 8 kHz G.711 mu-law for camera speakers.

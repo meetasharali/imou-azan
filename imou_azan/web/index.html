@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azan for IMOU cameras</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d2321; --muted:#6b726f; --line:#e4e2dc; --brand:#0f6b4f; --brand2:#e9f4ef; --bad:#b3261e; --warn:#8a5a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:18px 16px 22px; }
+  header h1 { margin:0; font-size:18px; font-weight:600; }
+  header .next { margin-top:10px; font-size:28px; font-weight:700; letter-spacing:-.5px; }
+  header .sub { opacity:.85; font-size:13px; }
+  main { max-width:760px; margin:-12px auto 40px; padding:0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin:12px 0; }
+  h2 { font-size:15px; margin:0 0 12px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; min-width:140px; }
+  button { font:inherit; border:1px solid var(--brand); background:var(--brand); color:#fff; padding:8px 14px; border-radius:8px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--brand); }
+  button.danger { background:#fff; color:var(--bad); border-color:#e7c3c0; }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select { font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  input[type=number] { width:76px; }
+  label.small { font-size:12px; color:var(--muted); display:block; margin-bottom:3px; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { text-align:left; padding:8px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:12px; color:var(--muted); font-weight:500; }
+  .times { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; text-align:center; }
+  .times div { background:var(--brand2); border-radius:8px; padding:8px 2px; }
+  .times b { display:block; font-size:17px; }
+  .times .off { opacity:.45; text-decoration:line-through; }
+  .cam { border:1px solid var(--line); border-radius:10px; padding:12px; margin:8px 0; }
+  .cam .name { font-weight:600; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:var(--brand2); color:var(--brand); }
+  .pill.no { background:#fbeeee; color:var(--bad); }
+  .muted { color:var(--muted); font-size:13px; }
+  .msg { padding:10px 12px; border-radius:8px; margin:8px 0; font-size:14px; display:none; }
+  .msg.ok { background:var(--brand2); color:var(--brand); display:block; }
+  .msg.err { background:#fbeeee; color:var(--bad); display:block; }
+  pre { background:#111816; color:#cfe3da; padding:10px; border-radius:8px; font-size:12px; max-height:260px; overflow:auto; white-space:pre-wrap; margin:0; }
+  #login { max-width:380px; margin:60px auto; }
+  .hidden { display:none !important; }
+  .results div { padding:8px; border:1px solid var(--line); border-radius:8px; margin-top:6px; cursor:pointer; font-size:13px; }
+  .results div:hover { background:var(--brand2); }
+  @media (max-width:520px){ .times b{font-size:15px} header .next{font-size:24px} }
+</style>
+</head>
+<body>
+
+<div id="login" class="card hidden">
+  <h2 id="loginTitle">Log in</h2>
+  <p class="muted" id="loginHint"></p>
+  <input id="pw" type="password" placeholder="Password" style="width:100%;margin-bottom:10px">
+  <button id="loginBtn" style="width:100%">Continue</button>
+  <div id="loginMsg" class="msg"></div>
+</div>
+
+<div id="app" class="hidden">
+<header>
+  <h1>Azan for IMOU cameras</h1>
+  <div class="next" id="next">–</div>
+  <div class="sub" id="nextSub"></div>
+</header>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <div class="card" id="setupHint">
+    <h2>Getting started</h2>
+    <ol class="muted" style="margin:0;padding-left:18px">
+      <li>Set your location below (search your city or detect it).</li>
+      <li>Press <b>Scan network</b> to find your IMOU cameras.</li>
+      <li>For each camera, type its <b>safety code</b> (sticker on the camera) and press <b>Save &amp; check</b>, then <b>Test beep</b>.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Today <span class="muted" id="locName"></span></h2>
+    <div class="times" id="times"></div>
+    <div class="row" style="margin-top:12px">
+      <button onclick="play('test')">Play 10-second test</button>
+      <button class="ghost" onclick="play('azan')">Play full azan now</button>
+      <button class="danger" onclick="api('/api/stop').then(()=>toast('Stopping'))">Stop</button>
+    </div>
+    <div id="playing" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Cameras</h2>
+    <div class="row">
+      <button id="scanBtn" onclick="scan()">Scan network</button>
+      <input id="manualIp" class="grow" placeholder="or add by IP address, e.g. 192.168.1.20">
+      <button class="ghost" onclick="addIp()">Add</button>
+    </div>
+    <div id="cams"></div>
+  </div>
+
+  <div class="card">
+    <h2>Location &amp; calculation</h2>
+    <div class="row">
+      <input id="city" class="grow" placeholder="Search city, e.g. Karachi">
+      <button class="ghost" onclick="searchCity()">Search</button>
+      <button class="ghost" onclick="detect()">Detect</button>
+    </div>
+    <div class="results" id="results"></div>
+    <div class="row" style="margin-top:10px">
+      <div><label class="small">Latitude</label><input id="lat" style="width:120px"></div>
+      <div><label class="small">Longitude</label><input id="lng" style="width:120px"></div>
+      <div class="grow"><label class="small">Place name</label><input id="locname" style="width:100%"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="grow"><label class="small">Calculation method</label><select id="method" style="width:100%"></select></div>
+      <div><label class="small">Asr</label><select id="asr"><option value="Hanafi">Hanafi (later)</option><option value="Shafi">Shafi'i / standard</option></select></div>
+    </div>
+    <table style="margin-top:12px">
+      <tr><th>Prayer</th><th>On</th><th>Adjust (min)</th><th>or fixed time</th></tr>
+      <tbody id="pset"></tbody>
+    </table>
+    <div class="row" style="margin-top:12px"><button onclick="saveSettings()">Save settings</button><span class="muted" id="tzinfo"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>Azan audio</h2>
+    <p class="muted" style="margin-top:0">Default: a public-domain (CC0) azan recording. Upload your own if you prefer<span id="ffmpegNote"></span>.</p>
+    <div class="row"><div class="grow">Azan: <b id="aAzan"></b></div>
+      <input type="file" id="fAzan" accept="audio/*"><button class="ghost" onclick="upload('azan')">Upload</button><button class="danger" onclick="resetAudio('azan')">Use default</button></div>
+    <div class="row" style="margin-top:10px"><div class="grow">Fajr azan: <b id="aFajr"></b></div>
+      <input type="file" id="fFajr" accept="audio/*"><button class="ghost" onclick="upload('fajr')">Upload</button><button class="danger" onclick="resetAudio('fajr')">Use main azan</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Activity</h2>
+    <pre id="logs"></pre>
+  </div>
+
+  <div class="card">
+    <h2>Admin password</h2>
+    <div class="row"><input id="oldpw" type="password" placeholder="Current"><input id="newpw" type="password" placeholder="New (6+ characters)"><button class="ghost" onclick="changePw()">Change</button></div>
+  </div>
+  <p class="muted" style="text-align:center">Not affiliated with IMOU. <span id="ver"></span></p>
+</main>
+</div>
+
+<script>
+let S = null, editing = false;
+const $ = id => document.getElementById(id);
+const P = ["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+
+async function api(path, body, raw, headers) {
+  const r = await fetch(path, {method: body===undefined && !raw ? "GET" : "POST", headers: raw ? (headers||{}) : {"Content-Type":"application/json"}, body: raw ? raw : (body===undefined ? undefined : JSON.stringify(body))});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+  return j;
+}
+function toast(t, bad) { const m=$("msg"); m.textContent=t; m.className="msg "+(bad?"err":"ok"); clearTimeout(m._t); m._t=setTimeout(()=>m.className="msg",6000); window.scrollTo({top:0,behavior:"smooth"}); }
+function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+async function load(full) {
+  S = await api("/api/state");
+  if (!S.logged_in) { showLogin(); return; }
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  render(full);
+}
+function showLogin() {
+  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+  $("loginTitle").textContent = S.needs_password ? "Create an admin password" : "Log in";
+  $("loginHint").textContent = S.needs_password ? "First time here. This password protects the settings page." : "";
+}
+$("loginBtn").onclick = async () => {
+  try { await api(S.needs_password ? "/api/setup-password" : "/api/login", {password: $("pw").value}); $("pw").value=""; load(true); }
+  catch(e){ const m=$("loginMsg"); m.textContent=e.message; m.className="msg err"; }
+};
+$("pw").addEventListener("keydown", e => { if (e.key==="Enter") $("loginBtn").click(); });
+
+function render(full) {
+  $("ver").textContent = "v" + S.version;
+  $("locName").textContent = S.location.name ? "· " + S.location.name : "";
+  $("times").innerHTML = S.today.length ? S.today.map(t => `<div class="${t.enabled?'':'off'}">${t.prayer}<b>${t.time}</b>${t.fixed?'<span class="muted">fixed</span>':''}</div>`).join("") : '<div style="grid-column:1/-1">Set your location to see prayer times</div>';
+  $("setupHint").classList.toggle("hidden", !!(S.location.lat!=null && S.cameras.length && S.cameras.every(c=>c.has_code)));
+  const p = S.playing;
+  $("playing").innerHTML = p ? "Playing <b>"+esc(p.what)+"</b>: " + Object.entries(p.cams).map(([id,st])=>esc((S.cameras.find(c=>c.id===id)||{}).name||id)+" – "+esc(st)).join(", ") : "";
+  $("aAzan").textContent = S.audio.azan || "Default azan (CC0)";
+  $("aFajr").textContent = S.audio.fajr || "Same as main azan";
+  $("ffmpegNote").textContent = S.ffmpeg ? " (MP3, M4A, OGG or WAV)" : " (WAV only – install FFmpeg for MP3)";
+  $("logs").textContent = S.logs.slice().reverse().join("\n");
+  $("tzinfo").textContent = "Device time zone: " + S.tz;
+  renderCams();
+  if (full || !editing) renderSettings();
+}
+function renderCams() {
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#cams")) return;
+  $("cams").innerHTML = S.cameras.length ? S.cameras.map(c => `
+    <div class="cam" data-id="${esc(c.id)}">
+      <div class="row"><input class="grow name" value="${esc(c.name)}" onchange="camUpd('${esc(c.id)}',{name:this.value})">
+        <span class="pill ${c.has_code?'':'no'}">${c.has_code?'code saved':'needs safety code'}</span></div>
+      <div class="muted" style="margin:6px 0">IP ${esc(c.ip)}${c.serial?' · serial '+esc(c.serial):''}</div>
+      <div class="row">
+        <input type="password" class="grow" id="code_${esc(c.id)}" placeholder="${c.has_code?'Change safety code':'Safety code (camera sticker)'}">
+        <button onclick="saveCode('${esc(c.id)}')">Save &amp; check</button>
+        <button class="ghost" onclick="testCam('${esc(c.id)}')" ${c.has_code?'':'disabled'}>Test beep</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="muted"><input type="checkbox" ${c.enabled?'checked':''} onchange="camUpd('${esc(c.id)}',{enabled:this.checked})"> Play azan on this camera</label>
+        <label class="muted">Volume <input type="number" min="10" max="200" step="10" value="${c.volume||100}" onchange="camUpd('${esc(c.id)}',{volume:this.value})">%</label>
+        <button class="danger" onclick="delCam('${esc(c.id)}')">Remove</button>
+      </div>
+    </div>`).join("") : '<p class="muted">No cameras yet. Press Scan network.</p>';
+}
+function renderSettings() {
+  $("lat").value = S.location.lat ?? ""; $("lng").value = S.location.lng ?? ""; $("locname").value = S.location.name || "";
+  $("method").innerHTML = Object.entries(S.methods).map(([k,v])=>`<option value="${k}" ${k===S.method?'selected':''}>${esc(v)}</option>`).join("");
+  $("asr").value = S.asr;
+  $("pset").innerHTML = P.map(p => { const c=S.prayers[p]||{}; return `<tr><td>${p}</td>
+    <td><input type="checkbox" id="en_${p}" ${c.enabled!==false?'checked':''}></td>
+    <td><input type="number" id="off_${p}" value="${c.offset||0}"></td>
+    <td><input type="time" id="fix_${p}" value="${esc(c.fixed||'')}"></td></tr>`; }).join("");
+}
+document.addEventListener("input", e => { if (e.target.closest && (e.target.closest("#pset") || ["lat","lng","locname","method","asr","city"].includes(e.target.id))) editing = true; });
+
+async function saveSettings() {
+  const prayers = {}; P.forEach(p => prayers[p] = {enabled:$("en_"+p).checked, offset:$("off_"+p).value, fixed:$("fix_"+p).value});
+  try {
+    const body = {method:$("method").value, asr:$("asr").value, prayers};
+    if ($("lat").value && $("lng").value) body.location = {name:$("locname").value, lat:$("lat").value, lng:$("lng").value};
+    await api("/api/settings", body); editing=false; toast("Settings saved"); load(true);
+  } catch(e){ toast(e.message,true); }
+}
+function setLoc(l){ $("lat").value=l.lat.toFixed(4); $("lng").value=l.lng.toFixed(4); $("locname").value=l.name.split(",").slice(0,3).join(","); $("results").innerHTML=""; editing=true; toast("Location filled in. Press Save settings."); }
+async function searchCity(){ try { const r=await api("/api/location/search",{q:$("city").value}); window._res=r.results; $("results").innerHTML=r.results.map((x,i)=>`<div onclick="setLoc(window._res[${i}])">${esc(x.name)}</div>`).join("")||'<p class="muted">No results</p>'; } catch(e){ toast(e.message,true);} }
+async function detect(){ try { setLoc(await api("/api/location/detect",{})); } catch(e){ toast(e.message,true);} }
+$("city").addEventListener("keydown", e => { if (e.key==="Enter") searchCity(); });
+
+async function scan(){ const b=$("scanBtn"); b.disabled=true; b.textContent="Scanning…"; try { const r=await api("/api/scan",{}); toast(`Found ${r.found} IMOU camera(s) on ${r.network}`); await load(); } catch(e){ toast(e.message,true);} b.disabled=false; b.textContent="Scan network"; }
+async function addIp(){ try { await api("/api/camera/add",{ip:$("manualIp").value}); $("manualIp").value=""; load(); } catch(e){ toast(e.message,true);} }
+async function camUpd(id, d){ try { await api("/api/camera/update", Object.assign({id}, d)); } catch(e){ toast(e.message,true);} }
+async function saveCode(id){ const v=document.getElementById("code_"+id).value; try { toast("Checking the code with the camera…"); await api("/api/camera/code",{id, code:v}); toast("Code works. Now press Test beep."); document.activeElement.blur(); load(); } catch(e){ toast(e.message,true);} }
+async function testCam(id){ try { toast("Sending 3 beeps…"); await api("/api/camera/test",{id}); toast("Beeps sent. Did you hear them?"); load(); } catch(e){ toast(e.message,true);} }
+async function delCam(id){ if(!confirm("Remove this camera?")) return; await api("/api/camera/delete",{id}); load(); }
+async function play(what){ try { await api("/api/play",{what}); toast(what==="test"?"Playing 10-second test":"Playing azan"); setTimeout(load,800);} catch(e){ toast(e.message,true);} }
+async function upload(slot){ const f=$(slot==="azan"?"fAzan":"fFajr").files[0]; if(!f) return toast("Choose a file first",true); toast("Uploading and converting…"); try { const r=await api("/api/audio/"+slot,undefined,f,{"X-Filename":encodeURIComponent(f.name)}); toast(`Saved (${Math.round(r.seconds)} s)`); load(); } catch(e){ toast(e.message,true);} }
+async function resetAudio(slot){ await api("/api/audio/"+slot,undefined,new Blob([]),{}); load(); }
+async function changePw(){ try { await api("/api/password",{old:$("oldpw").value,new:$("newpw").value}); $("oldpw").value=$("newpw").value=""; toast("Password changed"); } catch(e){ toast(e.message,true);} }
+
+function tick(){
+  if (!S || !S.logged_in) return;
+  if (!S.next) { $("next").textContent = S.location.lat==null ? "Set your location" : "–"; $("nextSub").textContent=""; return; }
+  const t = new Date(S.next.time), d = Math.max(0, t - Date.now());
+  const h = Math.floor(d/3600000), m = Math.floor(d%3600000/60000), s = Math.floor(d%60000/1000);
+  $("next").textContent = `${S.next.prayer} at ${t.toTimeString().slice(0,5)}`;
+  $("nextSub").textContent = `in ${h}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s · ${S.cameras.filter(c=>c.enabled&&c.has_code).length} camera(s) ready`;
+}
+setInterval(tick, 1000);
+setInterval(() => { if (S && S.logged_in) load(); }, 5000);
+load(true);
+</script>
+</body>
+</html>
