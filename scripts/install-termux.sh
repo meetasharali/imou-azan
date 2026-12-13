@@ -1,17 +1,23 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Azan for IMOU cameras - Android install (Termux)
 # Usage (inside Termux):
-#   curl -fsSL https://raw.githubusercontent.com/meetasharali/imou-azan/main/scripts/install-termux.sh | bash
+#   curl -fsSLo install.sh https://raw.githubusercontent.com/meetasharali/imou-azan/main/scripts/install-termux.sh && bash install.sh
 # Add MP3 upload support (bigger download):  ... | bash -s -- --with-ffmpeg
+# Everything is inside main() so the whole script is downloaded before anything runs,
+# and package prompts can't swallow the rest of the script.
+main() {
 set -e
 REPO="https://github.com/meetasharali/imou-azan"
 DIR="$HOME/imou-azan"
 
 echo ""
 echo "== Azan for IMOU cameras: Android install =="
-pkg update -y
-pkg install -y python git
-if [ "$1" = "--with-ffmpeg" ]; then pkg install -y ffmpeg; fi
+export DEBIAN_FRONTEND=noninteractive
+APT_OPTS='-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold'
+pkg update -y $APT_OPTS < /dev/null || true
+pkg install -y $APT_OPTS python git < /dev/null
+if [ "$1" = "--with-ffmpeg" ]; then pkg install -y $APT_OPTS ffmpeg < /dev/null; fi
+command -v python >/dev/null || { echo "Python did not install. Run: pkg install python git  then run this again."; exit 1; }
 
 if [ -d "$DIR/.git" ]; then
   git -C "$DIR" pull --ff-only
@@ -59,3 +65,5 @@ echo "  2. Android Settings > Apps > Termux > Battery > Unrestricted (no battery
 echo "  3. Install the 'Termux:Boot' app (same place you got Termux) and open it once,"
 echo "     so the azan service starts again after the phone restarts."
 echo "Commands: azan-start, azan-stop, azan-update"
+}
+main "$@"

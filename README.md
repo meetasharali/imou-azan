@@ -50,9 +50,9 @@ IMOU cameras (built on Dahua technology) accept audio for their speaker through 
 2. Also install **Termux:Boot** from the same place and open it once (this restarts the azan after the phone reboots).
 3. Open Termux and paste:
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/meetasharali/imou-azan/main/scripts/install-termux.sh | bash
+   curl -fsSLo install.sh https://raw.githubusercontent.com/meetasharali/imou-azan/main/scripts/install-termux.sh && bash install.sh
    ```
-   (Add MP3 upload support: `... | bash -s -- --with-ffmpeg`)
+   (Add MP3 upload support: `bash install.sh --with-ffmpeg`)
 4. It prints an address like `http://192.168.1.25:8080`. Open it in the phone's browser (or `http://localhost:8080`).
 5. In Android Settings → Apps → **Termux** → Battery → **Unrestricted**. Keep the phone **charging** and on the cameras' Wi-Fi.
 
