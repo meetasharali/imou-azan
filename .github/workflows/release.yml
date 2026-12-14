@@ -70,17 +70,18 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/release.keystore
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
           else
-            mkdir -p ~/.android
-            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
-              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            # no private key added to the repo secrets yet: sign with a temporary key
+            keytool -genkeypair -keystore $RUNNER_TEMP/fallback.keystore -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Azan for IMOU,O=imou-azan,C=PK"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/fallback.keystore" >> $GITHUB_ENV
           fi
       - name: Build APK
         working-directory: android
         env:
           CHAQUOPY_BUILD_PYTHON: ${{ steps.py.outputs.python-path }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'androiddebugkey' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || 'android' }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --console=plain > build.log 2>&1 || { grep -v '^\s*$' build.log | grep -A12 -E 'What went wrong|error:|FAILED' | grep -vE '^> Task|^--$' | head -9 | sed 's/^/::error::/'; exit 1; }
