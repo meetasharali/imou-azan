@@ -37,10 +37,9 @@ class TestAudio(unittest.TestCase):
 
 class TestPrayer(unittest.TestCase):
     def test_karachi_known_day(self):
-        os.environ["TZ"] = "Asia/Karachi"
-        time.tzset()
         t = prayer.calculate(dt.date(2026, 12, 14), 24.8607, 67.0011, "Karachi", "Hanafi")
-        got = {k: v.strftime("%H:%M") for k, v in t.items()}
+        pkt = dt.timezone(dt.timedelta(hours=5))  # compare in Karachi time on any machine
+        got = {k: v.astimezone(pkt).strftime("%H:%M") for k, v in t.items()}
         # reference: api.aladhan.com method=1 school=1
         self.assertEqual(got, {"Fajr": "05:47", "Sunrise": "07:08", "Dhuhr": "12:27", "Asr": "16:09",
                                "Maghrib": "17:45", "Isha": "19:06"})
