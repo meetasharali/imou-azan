@@ -45,7 +45,21 @@ def detect_location():
 
 
 def make_handler(engine):
-    sessions = set()
+    sess_file = os.path.join(engine.data_dir, "sessions.json")
+    try:
+        with open(sess_file, "r", encoding="utf-8") as f:
+            sessions = set(json.load(f))
+    except (OSError, ValueError):
+        sessions = set()
+
+    def save_sessions():
+        try:
+            with open(sess_file, "w", encoding="utf-8") as f:
+                json.dump(sorted(sessions)[-50:], f)
+            if os.name != "nt":
+                os.chmod(sess_file, 0o600)
+        except OSError:
+            pass
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "imou-azan"
@@ -88,6 +102,7 @@ def make_handler(engine):
         def _new_session(self):
             tok = secrets.token_urlsafe(24)
             sessions.add(tok)
+            save_sessions()
             return {"Set-Cookie": f"azan_session={tok}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000"}
 
         # --- routes ----------------------------------------------------------
@@ -268,6 +283,7 @@ def make_handler(engine):
                 e.cfg["auth"] = {"hash": _hash(d["new"], salt), "salt": salt}
                 e.save()
                 sessions.clear()
+                save_sessions()
                 return self._send(200, {"ok": True}, headers=self._new_session())
             return self._send(404, {"error": "not found"})
 

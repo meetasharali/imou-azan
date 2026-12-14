@@ -36,7 +36,7 @@ IMOU cameras (built on Dahua technology) accept audio for their speaker through 
 | Device | Notes |
 |---|---|
 | **Mini PC** (Windows or Linux) | Most reliable. Recommended for offices. |
-| **Old Android phone** | Free if you have one. Keep it plugged in. |
+| **Android phone** (app) | Free if you have a spare one. Keep it plugged in. |
 | **Raspberry Pi / Linux box** | Reliable, low power. |
 | **NAS with Docker** | If you already own one. |
 
@@ -44,19 +44,28 @@ IMOU cameras (built on Dahua technology) accept audio for their speaker through 
 
 ## Install
 
-### 📱 Android phone (Termux)
+### 📱 Android phone (app)
 
-1. Install **Termux** from **F-Droid** (https://f-droid.org/packages/com.termux/) or from Termux's GitHub releases. *The Play Store version is outdated; don't use it.*
-2. Also install **Termux:Boot** from the same place and open it once (this restarts the azan after the phone reboots).
-3. Open Termux and paste:
+1. On the phone, download **`ImouAzan-Android.apk`** from the [latest release](https://github.com/meetasharali/imou-azan/releases/latest).
+2. Open it. If Android asks, allow your browser to **install unknown apps**, then tap **Install**.
+   (64-bit phone with Android 8 or newer, which covers almost every phone from 2017 on.)
+3. Open **Azan for IMOU**. Allow notifications, and tap **Allow** when it asks to run without battery restrictions.
+4. The setup page appears inside the app (see *First-time setup* below).
+
+It keeps running in the background (you'll see a small "Azan for IMOU is running" notification) and starts again after the phone restarts. Keep the phone **plugged in** and on the cameras' Wi-Fi. Other phones and computers on the same Wi-Fi can open the page too, at `http://<phone-ip>:8080`.
+
+> Updating: install the newer APK over the old one. If Android says *"App not installed"*, uninstall the old version first (you'll need to enter your settings again).
+
+<details><summary>Alternative: Termux (for advanced users)</summary>
+
+1. Install **Termux** from **F-Droid**, not the Play Store.
+2. In Termux:
    ```bash
+   pkg install -y python git
    curl -fsSLo install.sh https://raw.githubusercontent.com/meetasharali/imou-azan/main/scripts/install-termux.sh && bash install.sh
    ```
-   (Add MP3 upload support: `bash install.sh --with-ffmpeg`)
-4. It prints an address like `http://192.168.1.25:8080`. Open it in the phone's browser (or `http://localhost:8080`).
-5. In Android Settings → Apps → **Termux** → Battery → **Unrestricted**. Keep the phone **charging** and on the cameras' Wi-Fi.
-
-Commands inside Termux: `azan-start`, `azan-stop`, `azan-update`.
+3. Open `http://localhost:8080`. Commands: `azan-start`, `azan-stop`, `azan-update`.
+</details>
 
 ### 🖥️ Windows (laptop, mini PC or any PC that stays on)
 
@@ -127,6 +136,7 @@ Optional: per-prayer **adjust (minutes)** or **fixed time** (e.g. your masjid's 
 ## Security & privacy
 
 - Everything runs on your device in your network. No cloud, no tracking.
+- On Android, the codes stay inside the app's private storage, which other apps can't read.
 - Safety codes work like API keys: **write-only**. Once saved, nobody can read them back from the page, not even the admin. You can only replace or delete them.
 - They're stored on the device only. On Windows they're **encrypted with DPAPI**, tied to your Windows account, so other Windows users on the PC and anyone who copies the file can't decrypt them. On Linux/Android they're in a file that only the app's user account can open.
 - The setup page is password-protected. **Don't** forward port 8080 or the cameras' ports to the internet.

@@ -1,0 +1,115 @@
+name: release
+# Builds the Windows app (ImouAzan-Windows.zip) and the Android app (ImouAzan-Android.apk)
+# and publishes both in a GitHub Release named after imou_azan/__version__.
+on:
+  push:
+    branches: [main]
+    paths: ["imou_azan/**", "tests/**", "android/**", "windows_app.py", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python -W ignore -m unittest discover -s tests -t . -v
+      - name: Build
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --noconfirm --windowed --name ImouAzan `
+            --add-data "imou_azan/sounds;imou_azan/sounds" `
+            --add-data "imou_azan/web;imou_azan/web" `
+            windows_app.py
+          $readme = @"
+          Azan for IMOU cameras - Windows app
+
+          1. Double-click ImouAzan.exe
+             (If Windows shows 'Windows protected your PC', click 'More info' then 'Run anyway'.
+              The app is free and open source: https://github.com/${{ github.repository }})
+          2. If Windows asks about the firewall, allow PRIVATE networks.
+          3. Your browser opens the setup page (http://localhost:8080):
+             create a password, set your city, press Scan network,
+             type each camera's safety code, press Test beep.
+
+          It starts with Windows automatically and keeps the computer awake (both can be changed on the page).
+          Keep this folder where it is (for example in Documents). Do not run it from inside the zip.
+          Double-click ImouAzan.exe again any time to open the page.
+          "@
+          Set-Content -Path dist/ImouAzan/START-HERE.txt -Value $readme
+          Compress-Archive -Path dist/ImouAzan -DestinationPath ImouAzan-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: ImouAzan-Windows.zip
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: "3.12"
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/release.keystore
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
+          else
+            mkdir -p ~/.android
+            keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey \
+              -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Build APK
+        working-directory: android
+        env:
+          CHAQUOPY_BUILD_PYTHON: ${{ steps.py.outputs.python-path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --console=plain > build.log 2>&1 || { tail -40 build.log | sed 's/^/::error::/'; exit 1; }
+          cp app/build/outputs/apk/release/app-release.apk ../ImouAzan-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: ImouAzan-Android.apk
+
+  release:
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Read version
+        id: ver
+        run: echo "tag=v$(sed -n 's/__version__ = "\(.*\)"/\1/p' imou_azan/__init__.py)" >> $GITHUB_OUTPUT
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: ${{ steps.ver.outputs.tag }}
+          make_latest: true
+          files: |
+            ImouAzan-Windows.zip
+            ImouAzan-Android.apk
+          body: |
+            **Android phone:** download `ImouAzan-Android.apk` on the phone, open it, allow "install unknown apps", install. 64-bit Android 8 or newer.
+            **Windows:** download `ImouAzan-Windows.zip`, extract it, double-click `ImouAzan.exe`. No Python needed.
+            **Linux / Raspberry Pi / Docker:** see the README.
