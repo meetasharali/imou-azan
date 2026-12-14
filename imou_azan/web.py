@@ -234,13 +234,21 @@ def make_handler(engine):
                     return self._send(400, {"error": "Enter the safety code"})
                 from . import rtsp
                 cam = e.camera(d["id"])
-                rtsp.check(cam["ip"], code)  # raises on wrong code / no speaker channel
+                try:
+                    rtsp.check(cam["ip"], code)  # raises on wrong code / no speaker channel
+                except Exception as ex:
+                    e.log(f"{cam['name']} ({cam['ip']}): code check failed - {type(ex).__name__}: {ex}")
+                    raise
                 e.secrets.set(d["id"], code)
                 e.log(f"{cam['name']}: safety code saved and login confirmed")
                 return self._send(200, {"ok": True})
             if path == "/api/camera/test":
                 d = self._json()
                 e.play("beep", [d["id"]], wait=True)
+                cam = e.camera(d["id"])
+                status = [l for l in list(e.logs)[-3:] if cam and cam["ip"] in l]
+                if status and ("FAILED" in status[-1] or "no safety code" in status[-1]):
+                    return self._send(400, {"error": status[-1].split(": ", 2)[-1]})
                 return self._send(200, {"ok": True})
             if path == "/api/camera/delete":
                 d = self._json()

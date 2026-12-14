@@ -156,7 +156,10 @@ def _open_backchannel(ip, password):
     status, head, sdp = s.request("DESCRIBE", url, BACKCHANNEL + "Accept: application/sdp\r\n")
     if status == 401:
         s.close()
-        raise LoginError("Wrong safety code (login refused)")
+        raise LoginError("The camera refused this code. On many IMOU models you must first turn on "
+                         "ONVIF/RTSP (local network access) in the Imou Life app under the camera's settings; "
+                         "if it asks you to set a password there, use that password here. "
+                         "After several wrong tries the camera may block logins for about 30 minutes.")
     if status != 200:
         s.close()
         raise CameraError(f"Camera answered {status} to DESCRIBE")

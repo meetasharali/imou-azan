@@ -25,7 +25,7 @@ def default_data_dir():
 
 DEFAULT_CONFIG = {
     "location": {"name": "", "lat": None, "lng": None},
-    "method": "MWL",
+    "method": "Karachi",
     "asr": "Shafi",
     "prayers": {p: {"enabled": True, "offset": 0, "fixed": ""} for p in prayer.PRAYERS},
     "cameras": [],
@@ -293,4 +293,4 @@ class Engine:
             elif late > LATE_WINDOW_MIN * 60 and late < 3600:
                 self.state["fired"] = (self.state["fired"] + [key])[-20:]
                 self._save_state()
-                self.log(f"Skipped {it['prayer']} - device was off or asleep at {it['time'].strftime('%H:%M')}")
+                self.log(f"Not played: {it['prayer']} ({it['time'].strftime('%H:%M')}) - the app was not running or not set up at that time")
