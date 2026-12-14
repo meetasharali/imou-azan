@@ -31,6 +31,7 @@ DEFAULT_CONFIG = {
     "cameras": [],
     "audio": {"azan": "", "fajr": ""},
     "auth": {"hash": "", "salt": ""},
+    "keep_awake": True,
 }
 
 
@@ -88,7 +89,10 @@ class Engine:
                 f.write(line + "\n")
         except OSError:
             pass
-        print(line, flush=True)
+        try:
+            print(line, flush=True)
+        except Exception:
+            pass
 
     # --- cameras ----------------------------------------------------------
     def camera(self, cam_id):
@@ -254,6 +258,9 @@ class Engine:
     def start(self):
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
+        from . import desktop
+        if desktop.supported() and self.cfg.get("keep_awake", True):
+            desktop.keep_awake(True)
         self.log("Azan scheduler started")
 
     def _loop(self):

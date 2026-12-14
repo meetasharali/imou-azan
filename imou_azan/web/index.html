@@ -129,6 +129,13 @@
       <input type="file" id="fFajr" accept="audio/*"><button class="ghost" onclick="upload('fajr')">Upload</button><button class="danger" onclick="resetAudio('fajr')">Use main azan</button></div>
   </div>
 
+  <div class="card hidden" id="deskCard">
+    <h2>This computer</h2>
+    <label style="display:block;margin-bottom:8px"><input type="checkbox" id="autostart" onchange="desk({autostart:this.checked})"> Start automatically when Windows starts</label>
+    <label style="display:block"><input type="checkbox" id="keepawake" onchange="desk({keep_awake:this.checked})"> Keep this computer awake (needed for the azan; the screen can still turn off)</label>
+    <p class="muted" style="margin-bottom:0">You can close this browser tab. The azan keeps running in the background. Shutting down the computer stops it.</p>
+  </div>
+
   <div class="card">
     <h2>Activity</h2>
     <pre id="logs"></pre>
@@ -185,6 +192,7 @@ function render(full) {
   $("ffmpegNote").textContent = S.ffmpeg ? " (MP3, M4A, OGG or WAV)" : " (WAV only – install FFmpeg for MP3)";
   $("logs").textContent = S.logs.slice().reverse().join("\n");
   $("tzinfo").textContent = "Device time zone: " + S.tz;
+  if (S.desktop && S.desktop.supported) { $("deskCard").classList.remove("hidden"); $("autostart").checked = S.desktop.autostart; $("keepawake").checked = S.desktop.keep_awake; }
   renderCams();
   if (full || !editing) renderSettings();
 }
@@ -240,6 +248,7 @@ async function delCam(id){ if(!confirm("Remove this camera?")) return; await api
 async function play(what){ try { await api("/api/play",{what}); toast(what==="test"?"Playing 10-second test":"Playing azan"); setTimeout(load,800);} catch(e){ toast(e.message,true);} }
 async function upload(slot){ const f=$(slot==="azan"?"fAzan":"fFajr").files[0]; if(!f) return toast("Choose a file first",true); toast("Uploading and converting…"); try { const r=await api("/api/audio/"+slot,undefined,f,{"X-Filename":encodeURIComponent(f.name)}); toast(`Saved (${Math.round(r.seconds)} s)`); load(); } catch(e){ toast(e.message,true);} }
 async function resetAudio(slot){ await api("/api/audio/"+slot,undefined,new Blob([]),{}); load(); }
+async function desk(d){ try { await api("/api/desktop", d); toast("Saved"); load(); } catch(e){ toast(e.message,true);} }
 async function changePw(){ try { await api("/api/password",{old:$("oldpw").value,new:$("newpw").value}); $("oldpw").value=$("newpw").value=""; toast("Password changed"); } catch(e){ toast(e.message,true);} }
 
 function tick(){

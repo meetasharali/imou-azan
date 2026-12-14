@@ -58,9 +58,17 @@ IMOU cameras (built on Dahua technology) accept audio for their speaker through 
 
 Commands inside Termux: `azan-start`, `azan-stop`, `azan-update`.
 
-### 🖥️ Windows (mini PC or any PC that stays on)
+### 🖥️ Windows (laptop, mini PC or any PC that stays on)
 
-Open **PowerShell** and paste:
+**Easiest: no commands.**
+1. Download **`ImouAzan-Windows.zip`** from the [latest release](https://github.com/meetasharali/imou-azan/releases/latest).
+2. Right-click → **Extract All** (to Documents, for example), then open the folder and double-click **`ImouAzan.exe`**.
+   If Windows shows *"Windows protected your PC"*, click **More info → Run anyway** (the app is unsigned but open source).
+3. The setup page opens in your browser. **Start with Windows** and **Keep this computer awake** are switched on automatically; you can change them under *This computer*.
+
+You can close the browser tab; the azan keeps running in the background. Double-click `ImouAzan.exe` again any time to reopen the page.
+
+**Alternative (installs Python):** open **PowerShell** and paste:
 ```powershell
 irm https://raw.githubusercontent.com/meetasharali/imou-azan/main/scripts/install-windows.ps1 | iex
 ```
@@ -119,7 +127,8 @@ Optional: per-prayer **adjust (minutes)** or **fixed time** (e.g. your masjid's 
 ## Security & privacy
 
 - Everything runs on your device in your network. No cloud, no tracking.
-- Safety codes are stored on the device only. On Windows they're encrypted with DPAPI. On Linux/Android they're in a file only that user can read. They're never sent back to the web page.
+- Safety codes work like API keys: **write-only**. Once saved, nobody can read them back from the page, not even the admin. You can only replace or delete them.
+- They're stored on the device only. On Windows they're **encrypted with DPAPI**, tied to your Windows account, so other Windows users on the PC and anyone who copies the file can't decrypt them. On Linux/Android they're in a file that only the app's user account can open.
 - The setup page is password-protected. **Don't** forward port 8080 or the cameras' ports to the internet.
 - Internet is only used for optional city search / location detection (OpenStreetMap Nominatim, ipwho.is).
 

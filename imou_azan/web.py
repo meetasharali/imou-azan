@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import __version__, prayer
+from . import __version__, audio, desktop, prayer
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 UA = {"User-Agent": "imou-azan/" + __version__ + " (+https://github.com/meetasharali/imou-azan)"}
@@ -121,7 +121,9 @@ def make_handler(engine):
                 "cameras": [dict(c, has_code=engine.secrets.has(c["id"])) for c in cfg["cameras"]],
                 "audio": cfg["audio"], "playing": engine.playing,
                 "logs": list(engine.logs)[-60:],
-                "ffmpeg": bool(__import__("imou_azan.audio", fromlist=["x"]).ffmpeg_path()),
+                "ffmpeg": bool(audio.ffmpeg_path()),
+                "desktop": {"supported": desktop.supported(), "autostart": desktop.autostart_enabled(),
+                            "keep_awake": bool(cfg.get("keep_awake", True))},
             })
             return st
 
@@ -171,6 +173,18 @@ def make_handler(engine):
                                                    "offset": int(pc.get("offset") or 0), "fixed": fixed}
                     e.save()
                 e.log("Settings saved")
+                return self._send(200, {"ok": True})
+            if path == "/api/desktop":
+                d = self._json()
+                if "autostart" in d:
+                    desktop.set_autostart(bool(d["autostart"]))
+                    e.log("Start with Windows: " + ("on" if d["autostart"] else "off"))
+                if "keep_awake" in d:
+                    with e.lock:
+                        e.cfg["keep_awake"] = bool(d["keep_awake"])
+                        e.save()
+                    desktop.keep_awake(bool(d["keep_awake"]))
+                    e.log("Keep computer awake: " + ("on" if d["keep_awake"] else "off"))
                 return self._send(200, {"ok": True})
             if path == "/api/location/search":
                 return self._send(200, {"results": geocode(self._json().get("q", ""))})
