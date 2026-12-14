@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -83,7 +83,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --console=plain > build.log 2>&1 || { tail -40 build.log | sed 's/^/::error::/'; exit 1; }
+          ./gradlew assembleRelease --console=plain > build.log 2>&1 || { grep -v '^\s*$' build.log | grep -A12 -E 'What went wrong|error:|FAILED' | grep -vE '^> Task|^--$' | head -9 | sed 's/^/::error::/'; exit 1; }
           cp app/build/outputs/apk/release/app-release.apk ../ImouAzan-Android.apk
       - uses: actions/upload-artifact@v4
         with:
