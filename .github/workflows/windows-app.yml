@@ -3,7 +3,7 @@ name: windows-app
 on:
   push:
     branches: [main]
-    paths: ["imou_azan/**", "windows_app.py", ".github/workflows/windows-app.yml"]
+    paths: ["imou_azan/**", "tests/**", "windows_app.py", ".github/workflows/windows-app.yml"]
   workflow_dispatch:
 
 permissions:
